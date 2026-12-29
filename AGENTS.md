@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Null architecture
+- Keep search aggregation and optional AI calls in TanStack server functions; the browser never contacts search engines directly or receives credentials.
+- Search preferences live in URL state; search results remain in transient query memory and are never persisted as search history.
+- Engine adapters fail visibly and never substitute generated or sample results; an owner-configured HTTPS SEARXNG_URL may replace direct adapters.
