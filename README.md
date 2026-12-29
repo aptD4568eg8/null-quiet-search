@@ -1,6 +1,6 @@
 # Null Quiet Search
 
-Make a Meta search engine just like searxng, crawls brave, bing and DuckDuckGo, it should have a zero visual distraction UI and insane filters like kagi, the ai overview is optional, if I want it I need to click the ai overview button which uses the lovable ai, the search engine is called null, it should be privacy respecting and no ads and sponsors.
+A Meta search engine just like searxng with a clean UI, optional ai overview and strict filters.
 
 This project was built with [Lovable](https://lovable.dev).
 
