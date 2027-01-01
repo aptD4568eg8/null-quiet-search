@@ -1,5 +1,5 @@
 # Null
-- [x] Build the quiet search interface, engine controls, lenses, and advanced filters.
-- [x] Connect server-side engine aggregation with clear source failures and deduplication.
-- [x] Add explicitly requested, source-grounded Lovable AI overviews.
-- [ ] Test filter rules, live search, keyboard controls, and mobile layout.
+- [ ] Finish AI overview type repair.
+- [ ] Add All, Images, Videos, News, and Podcasts with category-aware searches.
+- [ ] Improve relevance, ranking, and misleading source handling; test search rules.
+- [ ] Check live searches, tab navigation, filters, keyboard controls, and mobile layout.
