@@ -30,6 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Null architecture
-- Keep search aggregation and optional AI calls in TanStack server functions; the browser never contacts search engines directly or receives credentials.
+- Keep Bing search and AI calls in TanStack server functions; the browser never contacts search engines directly or receives credentials.
 - Search preferences live in URL state; search results remain in transient query memory and are never persisted as search history.
-- Engine adapters fail visibly and never substitute generated or sample results; an owner-configured HTTPS SEARXNG_URL may replace direct adapters.
+- Bing is the only search source; expose blocking and parse failures without substituting generated results.
+
+- Automatic relevance classification lives in a server-only module and fails open to real Bing results; optional overviews require a click, so AI cannot manufacture search links.

@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { engineUrl, parseEngineHtml } from '@/lib/search.server';
 
 describe('engine adapters', () => {
+  it('requests later Bing pages while retaining the query', () => {
+    const url = engineUrl('bing', { q: 'I show Speed', page: '3' });
+    expect(url.hostname).toBe('www.bing.com');
+    expect(url.searchParams.get('first')).toBe('21');
+    expect(url.searchParams.get('q')).toBe('I show Speed');
+  });
   it('requests the dedicated Bing category without changing the query', () => {
     for (const tab of ['images','videos','news']) {
       const url = engineUrl('bing', {q:'python programming',tab});

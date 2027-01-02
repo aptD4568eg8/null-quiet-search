@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-export const engines = ['brave', 'bing', 'duckduckgo'] as const;
+export const engines = ['bing'] as const;
 export type Engine = typeof engines[number];
-export const engineNames: Record<Engine, string> = { brave: 'Brave', bing: 'Bing', duckduckgo: 'DuckDuckGo' };
+export const engineNames: Record<Engine, string> = { bing: 'Bing' };
 export const categories = ['all', 'images', 'videos', 'news', 'podcasts'] as const;
 export type Category = typeof categories[number];
 export function selectedCategory(state: SearchState): Category {
@@ -12,20 +12,19 @@ export const searchState = z.object({
   q: z.string().optional(), lens: z.string().optional(), time: z.string().optional(),
   region: z.string().optional(), language: z.string().optional(), file: z.string().optional(),
   include: z.string().optional(), exclude: z.string().optional(), exact: z.string().optional(),
-  sources: z.string().optional(), safe: z.string().optional(), tab: z.string().optional(), match: z.string().optional(),
+  sources: z.string().optional(), safe: z.string().optional(), tab: z.string().optional(), page: z.string().optional(),
 });
 export type SearchState = z.infer<typeof searchState>;
 export type SearchResult = { title: string; url: string; description: string; engines: Engine[]; rank?: number; kind?: Category };
 export type SourceStatus = { engine: Engine; state: 'ok' | 'unavailable'; count: number; message: string };
-export type SearchResponse = { results: SearchResult[]; statuses: SourceStatus[]; elapsed: number };
+export type SearchResponse = { results: SearchResult[]; statuses: SourceStatus[]; elapsed: number; ai?: { state: 'screened' | 'unavailable' | 'fallback'; removed: number; message: string }; hasMore?: boolean; interpretedQuery?: string };
 export const emptyResponse: SearchResponse = { results: [], statuses: [], elapsed: 0 };
 export const searchInput = searchState.extend({ q: z.string().trim().min(1).max(500),
   include: z.string().max(500).optional(), exclude: z.string().max(500).optional(),
   exact: z.string().max(200).optional(), sources: z.string().max(50).optional(),
 });
 export function selectedEngines(state: SearchState): Engine[] {
-  if (!state.sources) return [...engines];
-  return engines.filter(e => state.sources?.split(',').includes(e));
+  return ['bing'];
 }
 export function domains(text = ''): string[] {
   return text.split(/[\s,]+/).map(s => s.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0] ?? '').filter(s => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(s));
@@ -58,15 +57,9 @@ export function cleanUrl(raw: string): string | null {
     url.hash = ''; return url.toString();
   } catch { return null; }
 }
-// Evidence screening, not semantic ranking: original engine ranks decide order.
-export function matchesQuery(result: SearchResult, state: SearchState): boolean {
-  if (state.match === 'relaxed') return true;
-  const stop = new Set('a an the and or of for to in on at by with from is are was were be it this that what how why when where who which can do does i my me you your'.split(' '));
-  const query = (state.q ?? '').replace(/-?(?:site|filetype|after|before):\S+/gi, '').normalize('NFKC').toLocaleLowerCase();
-  const terms = [...new Set(query.match(/[\p{L}\p{N}]+(?:[+#]+)?/gu) ?? [])].filter(term => !stop.has(term));
-  const text = `${result.title} ${result.description} ${decodeURI(result.url)}`.normalize('NFKC').toLocaleLowerCase();
-  const words = new Set(text.match(/[\p{L}\p{N}]+(?:[+#]+)?/gu) ?? []);
-  return terms.every(term => words.has(term));
+export function searchPage(state: SearchState): number {
+  const page = Number(state.page ?? 1);
+  return Number.isInteger(page) && page >= 1 ? Math.min(page, 100) : 1;
 }
 export function mergeResults(results: SearchResult[], state: SearchState): SearchResult[] {
   const map = new Map<string, SearchResult>();
@@ -74,10 +67,9 @@ export function mergeResults(results: SearchResult[], state: SearchState): Searc
   const positions = new Map<Engine, number>();
   const blocked = domains(state.exclude), allowed = domains(state.include);
   for (const result of results) {
-    const rank = result.rank ?? ((positions.get(result.engines[0] ?? 'brave') ?? 0) + 1);
-    positions.set(result.engines[0] ?? 'brave', rank);
+    const rank = result.rank ?? ((positions.get(result.engines[0] ?? 'bing') ?? 0) + 1);
+    positions.set(result.engines[0] ?? 'bing', rank);
     const url = cleanUrl(result.url); if (!url) continue;
-    try { if (!matchesQuery(result, state)) continue; } catch { continue; }
     const host = new URL(url).hostname.replace(/^www\./, '');
     const match = (d: string) => host === d || host.endsWith(`.${d}`);
     if (blocked.some(match) || (allowed.length && !allowed.some(match))) continue;
@@ -101,5 +93,5 @@ export function mergeResults(results: SearchResult[], state: SearchState): Searc
     else map.set(key, { ...result, url, engines: [...result.engines] });
   }
   const score = (key: string) => [...(votes.get(key)?.values() ?? [])].reduce((sum, vote) => sum + vote, 0);
-  return [...map.entries()].sort(([a], [b]) => score(b) - score(a)).map(([, result]) => result).slice(0, 40);
+  return [...map.entries()].sort(([a], [b]) => score(b) - score(a)).map(([, result]) => result);
 }
